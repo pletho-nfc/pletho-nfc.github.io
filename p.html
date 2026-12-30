@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chargement…</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Fraunces:wght@600&family=Space+Grotesk:wght@500;700&family=Syne:wght@600;800&display=swap">
+<link rel="stylesheet" href="app.css">
+<style>html,body{margin:0;height:100%}</style>
+</head><body>
+<div class="pg" id="pg" style="--pbg:#fff;--ptx:#333"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+var s=new URLSearchParams(location.search).get("s")||"";
+fetch(CFG.SUPABASE_URL+"/rest/v1/pages?slug=eq."+encodeURIComponent(s)+"&select=*",{headers:{apikey:CFG.SUPABASE_KEY}})
+.then(function(r){return r.json()}).then(function(d){
+  var el=document.getElementById("pg");
+  if(!d||!d[0]){el.innerHTML='<div class="in"><h1>Page introuvable</h1><p class="bio">Cette page n’est pas encore configurée.</p><a href="dashboard.html?s='+encodeURIComponent(s)+'" style="color:inherit;font-weight:700">Configurer ma page</a></div>';return}
+  renderPage(d[0],el);document.title=d[0].name;
+  el.insertAdjacentHTML("beforeend",'<p style="margin-top:28px;font-size:12px"><a href="dashboard.html" style="color:inherit;opacity:.6">Modifier ma page</a></p>');
+}).catch(function(){document.getElementById("pg").textContent="Impossible de charger la page."});
+</script>
+</body></html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma carte</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Fraunces:wght@600&family=Space+Grotesk:wght@500;700&family=Syne:wght@600;800&display=swap">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{--bg:#f3f4f6;--sf:#fff;--ink:#14161c;--mut:#5d6472;--ln:#dcdfe6;--br:#3b3bd6;--brt:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,sans-serif}
+[hidden]{display:none!important}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 20px;background:var(--sf);border-bottom:1px solid var(--ln)}
+.top h1{font-size:17px;margin:0 auto 0 0}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:1080px;margin:0 auto;padding:20px}
+@media(min-width:900px){main{grid-template-columns:380px minmax(0,1fr);align-items:start}.stick{position:sticky;top:20px}}
+@media(max-width:899px){.stick{order:2}}
+.phone{border:8px solid var(--ink);border-radius:38px;overflow:hidden;height:680px;max-width:380px;margin:0 auto}
+.phone .pg{height:100%;overflow:auto}
+.panel,.box{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:18px}
+.box{max-width:380px;margin:12vh auto 0}
+.tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--ln)}
+.tabs button{all:unset;cursor:pointer;padding:8px 14px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--br)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+input[type=text],input[type=email],input[type=password],select{width:100%;padding:9px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=color]{width:100%;height:40px;padding:2px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);cursor:pointer}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+h3{font-size:14px;margin:18px 0 8px}
+.btn{all:unset;cursor:pointer;display:inline-block;padding:9px 15px;border-radius:10px;background:var(--br);color:var(--brt);font-weight:700}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+.btn.del{background:transparent;color:#b3261e;border:1px solid #b3261e}
+.lr{display:grid;grid-template-columns:130px 1fr 1.4fr 36px;gap:6px;margin-bottom:8px}
+@media(max-width:600px){.lr{grid-template-columns:1fr 36px}.lr select,.lr input{grid-column:1}.lr button{grid-column:2;grid-row:1}}
+#qr{width:200px;border:1px solid var(--ln);border-radius:12px;overflow:hidden;line-height:0}#qr svg{width:100%;height:auto}
+.msg{font-size:13px;margin:10px 0 0;min-height:20px}.err{color:#b3261e}.ok{color:#1b7a3c}
+.u{font-size:13px;color:var(--mut);word-break:break-all}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--ln)}
+</style></head><body>
+
+<div class="box" id="login" hidden>
+  <h2 id="lt" style="margin-top:0">Connexion</h2>
+  <label for="em">Email</label><input type="email" id="em" autocomplete="username">
+  <label for="pw" style="margin-top:10px">Mot de passe</label><input type="password" id="pw" autocomplete="current-password">
+  <p><button class="btn" id="go">Se connecter</button> <button class="btn sec" id="mode">Créer un compte</button></p>
+  <p class="u"><a href="#" id="forgot">Mot de passe oublié ?</a></p><p class="msg err" id="lmsg" role="status"></p>
+</div>
+
+<div id="app" hidden>
+<div class="top"><h1>Ma carte</h1> <button class="btn sec" id="out">Déconnexion</button></div>
+<main>
+  <div class="stick"><div class="phone"><div class="pg" id="pg"></div></div></div>
+  <section class="panel">
+    <div class="tabs" role="tablist"><button role="tab" data-t="p1" aria-selected="true">Page</button><button role="tab" data-t="p2" aria-selected="false">Liens</button><button role="tab" data-t="p3" aria-selected="false">QR code</button></div>
+
+    <div class="tp" id="p1">
+      <div class="row"><div><label for="f1">Nom de l’entreprise</label><input type="text" id="f1" data-k="name"></div>
+      <div><label for="f2">Adresse de la page</label><input type="text" id="f2" data-k="slug" placeholder="nom-entreprise"></div></div>
+      <label for="f3">Description</label><input type="text" id="f3" data-k="bio" style="margin-bottom:14px">
+      <h3>Visuel d’en-tête</h3>
+      <div class="row"><div><label for="f4">Type</label><select id="f4" data-k="avatar_mode"><option value="initials">Initiales</option><option value="logo">Logo</option><option value="photo">Photo</option></select></div>
+      <div><label for="f5">Initiales</label><input type="text" id="f5" data-k="initials" maxlength="3"></div>
+      <div><label for="up">Fichier (logo ou photo)</label><input type="file" id="up" accept="image/*"></div></div>
+      <h3>Couleurs</h3>
+      <div class="row"><div><label for="c1">Fond</label><input type="color" id="c1" data-k="theme.bg"></div><div><label for="c2">Texte</label><input type="color" id="c2" data-k="theme.tx"></div><div><label for="c3">Accent</label><input type="color" id="c3" data-k="theme.ac"></div></div>
+      <h3>Style</h3>
+      <div class="row"><div><label for="s1">Police</label><select id="s1" data-k="theme.font"><option>DM Sans</option><option>Fraunces</option><option>Space Grotesk</option><option>Syne</option></select></div>
+      <div><label for="s2">Boutons</label><select id="s2" data-k="theme.shape"><option value="99px">Pilule</option><option value="14px">Arrondi</option><option value="0px">Carré</option></select></div>
+      <div><label for="s3">Remplissage</label><select id="s3" data-k="theme.style"><option value="fill">Pleins</option><option value="line">Contour</option></select></div></div>
+    </div>
+
+    <div class="tp" id="p2" hidden><div id="lks"></div><button class="btn sec" id="addl">Ajouter un lien</button>
+      <p class="u">Collez l’adresse complète (https://…). Pour WhatsApp : https://wa.me/221XXXXXXXXX</p></div>
+
+    <div class="tp" id="p3" hidden>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px"><div id="qr"></div>
+      <div style="flex:1;min-width:180px"><p class="u" id="qurl"></p>
+        <div class="row" style="grid-template-columns:1fr 1fr"><div><label for="q1">Modules</label><input type="color" id="q1" data-k="qr.fg"></div><div><label for="q2">Fond</label><input type="color" id="q2" data-k="qr.bg"></div></div>
+        <label for="q3">Forme</label><select id="q3" data-k="qr.shape"><option value="round">Arrondie</option><option value="dot">Points</option><option value="square">Carrée</option></select>
+        <p><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" data-k="qr.logo"> Initiales au centre</label></p></div></div>
+      <button class="btn" id="dsvg">Télécharger en SVG</button> <button class="btn sec" id="dpng">Télécharger en PNG</button> <button class="btn sec" id="nfc">Écrire sur ma carte NFC</button>
+      <p class="u">Gardez un bon contraste entre modules et fond, et testez le QR avec un téléphone avant impression.</p>
+    </div>
+
+    <div class="bar"><button class="btn" id="save">Enregistrer</button><button class="btn sec" id="copy">Copier le lien</button></div>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+</main></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+var sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY),$=function(i){return document.getElementById(i)};
+function blank(){return{name:"",slug:"",bio:"",avatar_mode:"initials",avatar_url:null,initials:"",theme:{bg:"#1f2a5c",tx:"#f7f3ff",ac:"#f2b632",font:"DM Sans",shape:"99px",style:"fill"},links:[],qr:{fg:"#1f2a5c",bg:"#ffffff",shape:"round",logo:true}}}
+var E=blank(),list=[],slugTouched=false;
+function get(o,k){return k.split(".").reduce(function(a,b){return a[b]},o)}
+function put(o,k,v){var a=k.split("."),l=a.pop();a.reduce(function(x,y){return x[y]},o)[l]=v}
+function slugify(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)}
+function say(t,ok){var m=$("msg");m.textContent=t;m.className="msg "+(ok?"ok":"err")}
+function fields(){document.querySelectorAll("[data-k]").forEach(function(e){var v=get(E,e.dataset.k);if(e.type==="checkbox")e.checked=!!v;else e.value=v==null?"":v})}
+function preview(){
+  renderPage(E,$("pg"));
+  var u=CFG.SITE_URL+(E.slug||"");$("qurl").textContent=u;
+  try{$("qr").innerHTML=qrSVG(u,E.qr,E.initials)}catch(e){}
+}
+function rows(){
+  $("lks").innerHTML=E.links.map(function(l,i){
+    return '<div class="lr"><select data-i="'+i+'" data-f="type" aria-label="Type">'+Object.keys(TYPES).map(function(t){return '<option value="'+t+'"'+(l.type===t?" selected":"")+'>'+TYPES[t][0]+'</option>'}).join("")+'</select>'
+    +'<input type="text" data-i="'+i+'" data-f="label" value="'+esc(l.label)+'" placeholder="Texte du bouton" aria-label="Texte du bouton">'
+    +'<input type="text" data-i="'+i+'" data-f="url" value="'+esc(l.url)+'" placeholder="https://…" aria-label="Adresse du lien">'
+    +'<button class="btn sec" data-del="'+i+'" aria-label="Retirer ce lien" style="padding:9px 0;text-align:center">×</button></div>'}).join("");
+}
+function load(p){E=p?JSON.parse(JSON.stringify(p)):blank();slugTouched=!!p;var want=new URLSearchParams(location.search).get("s");if(!p&&want){E.slug=slugify(want);slugTouched=true}fields();rows();preview();say("")}
+document.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.dataset.k){
+    put(E,t.dataset.k,t.type==="checkbox"?t.checked:t.value);
+    if(t.dataset.k==="slug")slugTouched=true;
+    if(t.dataset.k==="name"&&!slugTouched){E.slug=slugify(t.value);$("f2").value=E.slug}
+    preview();
+  }else if(t.dataset.f){E.links[t.dataset.i][t.dataset.f]=t.value;if(t.dataset.f==="type"&&!E.links[t.dataset.i].label){E.links[t.dataset.i].label=TYPES[t.value][0];rows()}preview()}
+});
+$("lks").addEventListener("click",function(e){var b=e.target.closest("[data-del]");if(b){E.links.splice(b.dataset.del,1);rows();preview()}});
+$("addl").onclick=function(){E.links.push({type:"instagram",label:"Instagram",url:""});rows()};
+document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function(){
+  document.querySelectorAll(".tabs button").forEach(function(x){var on=x===b;x.setAttribute("aria-selected",on);$(x.dataset.t).hidden=!on})}});
+$("up").onchange=function(){
+  var f=this.files[0];if(!f)return;
+  var path=UID+"/"+Date.now()+"-"+f.name.replace(/[^\w.-]/g,"_");say("Envoi du fichier…",true);
+  sb.storage.from("visuels").upload(path,f).then(function(r){
+    if(r.error)return say("Envoi impossible : "+r.error.message);
+    E.avatar_url=sb.storage.from("visuels").getPublicUrl(path).data.publicUrl;
+    if(E.avatar_mode==="initials"){E.avatar_mode="logo";fields()}
+    preview();say("Fichier ajouté. Pensez à enregistrer.",true)});
+};
+$("save").onclick=function(){
+  if(!E.name.trim())return say("Indiquez le nom de l’entreprise.");
+  if(!/^[a-z0-9-]{2,60}$/.test(E.slug))return say("L’adresse de la page doit contenir 2 à 60 lettres minuscules, chiffres ou tirets.");
+  var d={name:E.name,slug:E.slug,bio:E.bio,avatar_mode:E.avatar_mode,avatar_url:E.avatar_url,initials:E.initials,theme:E.theme,links:E.links,qr:E.qr};
+  var q=E.id?sb.from("pages").update(d).eq("id",E.id):sb.from("pages").insert(d);
+  q.select().single().then(function(r){
+    if(r.error)return say(r.error.code==="23505"?"Cette adresse est déjà utilisée.":"Erreur : "+r.error.message);
+    E.id=r.data.id;say("Enregistré.",true)});
+};
+$("copy").onclick=function(){navigator.clipboard.writeText(CFG.SITE_URL+E.slug).then(function(){say("Lien copié.",true)})};
+function dl(h,n){var a=document.createElement("a");a.href=h;a.download=n;document.body.appendChild(a);a.click();a.remove()}
+$("dsvg").onclick=function(){dl(URL.createObjectURL(new Blob([qrSVG(CFG.SITE_URL+E.slug,E.qr,E.initials)],{type:"image/svg+xml"})),"qr-"+E.slug+".svg")};
+$("dpng").onclick=function(){var i=new Image();i.onload=function(){var c=document.createElement("canvas");c.width=c.height=1024;c.getContext("2d").drawImage(i,0,0,1024,1024);dl(c.toDataURL("image/png"),"qr-"+E.slug+".png")};i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(qrSVG(CFG.SITE_URL+E.slug,E.qr,E.initials))};
+var UID=null,signup=false;
+function loadMine(){sb.from("pages").select("*").eq("owner",UID).maybeSingle().then(function(r){load(r.data)})}
+function show(u){$("login").hidden=!!u;$("app").hidden=!u;if(u){UID=u.id;loadMine()}}
+$("mode").onclick=function(){signup=!signup;$("lt").textContent=signup?"Créer mon compte":"Connexion";$("go").textContent=signup?"Créer mon compte":"Se connecter";$("mode").textContent=signup?"J’ai déjà un compte":"Créer un compte";$("lmsg").textContent=""};
+$("go").onclick=function(){
+  var c={email:$("em").value.trim(),password:$("pw").value},m=$("lmsg");m.className="msg err";
+  if(signup){
+    if(c.password.length<8){m.textContent="Mot de passe : 8 caractères minimum.";return}
+    sb.auth.signUp(c).then(function(r){
+      if(r.error){m.textContent=r.error.message;return}
+      if(r.data.session)show(r.data.user);else{m.className="msg ok";m.textContent="Compte créé. Vérifiez votre email pour confirmer, puis connectez-vous."}});
+  }else sb.auth.signInWithPassword(c).then(function(r){if(r.error)m.textContent="Email ou mot de passe incorrect.";else show(r.data.user)});
+};
+$("forgot").onclick=function(e){e.preventDefault();var m=$("lmsg");
+  if(!$("em").value){m.className="msg err";m.textContent="Entrez d’abord votre email.";return}
+  sb.auth.resetPasswordForEmail($("em").value.trim(),{redirectTo:location.href.split("#")[0]}).then(function(){m.className="msg ok";m.textContent="Email de réinitialisation envoyé."})};
+sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){var p=prompt("Nouveau mot de passe (8 caractères minimum)");if(p&&p.length>=8)sb.auth.updateUser({password:p}).then(function(){alert("Mot de passe mis à jour.")})}});
+$("out").onclick=function(){sb.auth.signOut().then(function(){show(null)})};
+$("nfc").onclick=function(){
+  if(!E.slug||!E.id)return say("Enregistrez d’abord votre page.");
+  if(!("NDEFReader" in window))return say("Écriture NFC indisponible ici : utilisez Chrome sur Android, ou l’appli NFC Tools avec votre lien.");
+  say("Approchez la carte de l’arrière du téléphone…",true);
+  new NDEFReader().write({records:[{recordType:"url",data:CFG.SITE_URL+E.slug}]}).then(function(){say("Carte programmée.",true)}).catch(function(e){say("Échec : "+e.message)});
+};
+sb.auth.getSession().then(function(r){show(r.data.session?r.data.session.user:null)});
+</script></body></html>
