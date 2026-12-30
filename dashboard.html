@@ -35,6 +35,12 @@ h3{font-size:14px;margin:18px 0 8px}
 #qr{width:200px;border:1px solid var(--ln);border-radius:12px;overflow:hidden;line-height:0}#qr svg{width:100%;height:auto}
 .msg{font-size:13px;margin:10px 0 0;min-height:20px}.err{color:#b3261e}.ok{color:#1b7a3c}
 .u{font-size:13px;color:var(--mut);word-break:break-all}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:14px}
+.mods button{all:unset;box-sizing:border-box;cursor:pointer;padding:10px;border-radius:12px;border:1px solid var(--ln);font-size:12.5px;font-weight:700;text-align:center}
+.mods button:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+.mods i{display:block;height:12px;border-radius:99px;margin-top:8px}
+dialog{border:1px solid var(--ln);border-radius:16px;padding:20px;width:min(360px,calc(100vw - 32px));color:var(--ink);background:var(--sf)}
+dialog::backdrop{background:rgba(20,22,28,.55)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--ln)}
 </style></head><body>
 
@@ -47,7 +53,7 @@ h3{font-size:14px;margin:18px 0 8px}
 </div>
 
 <div id="app" hidden>
-<div class="top"><h1>Ma carte</h1> <button class="btn sec" id="out">Déconnexion</button></div>
+<div class="top"><h1>Ma carte</h1> <button class="btn sec" id="chpw">Mot de passe</button> <button class="btn sec" id="out">Déconnexion</button></div>
 <main>
   <div class="stick"><div class="phone"><div class="pg" id="pg"></div></div></div>
   <section class="panel">
@@ -60,7 +66,10 @@ h3{font-size:14px;margin:18px 0 8px}
       <h3>Visuel d’en-tête</h3>
       <div class="row"><div><label for="f4">Type</label><select id="f4" data-k="avatar_mode"><option value="initials">Initiales</option><option value="logo">Logo</option><option value="photo">Photo</option></select></div>
       <div><label for="f5">Initiales</label><input type="text" id="f5" data-k="initials" maxlength="3"></div>
-      <div><label for="up">Fichier (logo ou photo)</label><input type="file" id="up" accept="image/*"></div></div>
+      <div><label for="up">Votre logo ou photo</label><input type="file" id="up" accept="image/png,image/jpeg,image/webp,image/svg+xml"></div></div>
+      <p class="u" style="margin-top:-4px">PNG, JPG, WebP ou SVG, 10 Mo maximum. Un PNG à fond transparent donne le meilleur résultat.</p>
+      <button class="btn sec" id="auto" hidden>Adapter les couleurs à mon logo</button>
+      <h3>Modèles prêts à l’emploi</h3><div class="mods" id="mods"></div>
       <h3>Couleurs</h3>
       <div class="row"><div><label for="c1">Fond</label><input type="color" id="c1" data-k="theme.bg"></div><div><label for="c2">Texte</label><input type="color" id="c2" data-k="theme.tx"></div><div><label for="c3">Accent</label><input type="color" id="c3" data-k="theme.ac"></div></div>
       <h3>Style</h3>
@@ -87,6 +96,14 @@ h3{font-size:14px;margin:18px 0 8px}
   </section>
 </main></div>
 
+<dialog id="pwd" aria-labelledby="pwt"><form id="pwf">
+  <h2 id="pwt" style="margin:0 0 12px;font-size:18px">Choisir mon mot de passe</h2>
+  <label for="np">Nouveau mot de passe</label><input type="password" id="np" autocomplete="new-password" minlength="8" required>
+  <label for="np2" style="margin-top:10px">Répétez-le</label><input type="password" id="np2" autocomplete="new-password" minlength="8" required>
+  <p class="msg" id="pwm" role="status"></p>
+  <button class="btn" type="submit">Enregistrer</button> <button class="btn sec" type="button" id="pwx">Fermer</button>
+</form></dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="config.js"></script><script src="app.js"></script>
@@ -100,7 +117,7 @@ function slugify(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u0
 function say(t,ok){var m=$("msg");m.textContent=t;m.className="msg "+(ok?"ok":"err")}
 function fields(){document.querySelectorAll("[data-k]").forEach(function(e){var v=get(E,e.dataset.k);if(e.type==="checkbox")e.checked=!!v;else e.value=v==null?"":v})}
 function preview(){
-  renderPage(E,$("pg"));
+  renderPage(E,$("pg"));$("auto").hidden=!E.avatar_url;
   var u=CFG.SITE_URL+(E.slug||"");$("qurl").textContent=u;
   try{$("qr").innerHTML=qrSVG(u,E.qr,E.initials)}catch(e){}
 }
@@ -125,14 +142,45 @@ $("lks").addEventListener("click",function(e){var b=e.target.closest("[data-del]
 $("addl").onclick=function(){E.links.push({type:"instagram",label:"Instagram",url:""});rows()};
 document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function(){
   document.querySelectorAll(".tabs button").forEach(function(x){var on=x===b;x.setAttribute("aria-selected",on);$(x.dataset.t).hidden=!on})}});
+// Modèles : [nom, fond, texte, accent, police, forme, style]
+var MODS=[["Nuit","#0d0b09","#ffffff","#d92332","DM Sans","14px","fill"],["Violet","#0d0b09","#ffffff","#9f3ca4","DM Sans","14px","fill"],["Clair","#ffffff","#14161c","#14161c","DM Sans","99px","fill"],["Océan","#0b2a4a","#f2f8ff","#38a3e0","Space Grotesk","14px","fill"],["Nature","#f4f7f1","#17341f","#1f7a37","DM Sans","99px","fill"],["Or","#16130d","#f8f1e1","#c99a3b","Fraunces","0px","line"],["Énergie","#fff6ec","#2b1a10","#e8590c","Syne","99px","fill"],["Rose","#fff3f6","#3d1424","#c2255c","Fraunces","99px","fill"]];
+$("mods").innerHTML=MODS.map(function(m,i){return '<button type="button" data-mod="'+i+'" style="background:'+m[1]+';color:'+m[2]+'">'+m[0]+'<i style="background:'+m[3]+'"></i></button>'}).join("");
+$("mods").onclick=function(e){var b=e.target.closest("[data-mod]");if(!b)return;var m=MODS[b.dataset.mod];
+  E.theme={bg:m[1],tx:m[2],ac:m[3],font:m[4],shape:m[5],style:m[6]};fields();preview();say("Modèle « "+m[0]+" » appliqué. Pensez à enregistrer.",true)};
+function readImg(src){return new Promise(function(ok,ko){var i=new Image();i.crossOrigin="anonymous";i.onload=function(){ok(i)};i.onerror=ko;i.src=src})}
+function draw(i,max){var w=i.naturalWidth||512,h=i.naturalHeight||512,k=Math.min(1,max/Math.max(w,h)),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c}
+function hex(r,g,b){return "#"+[r,g,b].map(function(v){return Math.round(v).toString(16).padStart(2,"0")}).join("")}
+// Couleur dominante du logo, et fond clair ou sombre selon la lisibilité du logo
+function logoColors(i){
+  var c=draw(i,120),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,B={},n=0,light=0,op=0;
+  for(var p=0;p<d.length;p+=4){if(d[p+3]<128)continue;op++;var r=d[p],g=d[p+1],b=d[p+2],M=Math.max(r,g,b),m=Math.min(r,g,b);
+    if(m>200)light++;if(M-m<50||M<50)continue;var k=(r>>5)+","+(g>>5)+","+(b>>5),x=B[k]||(B[k]=[0,0,0,0]);x[0]+=r;x[1]+=g;x[2]+=b;x[3]++;n++}
+  var best=Object.values(B).sort(function(a,b){return b[3]-a[3]})[0],transp=op<c.width*c.height*.97,
+      ac=best&&n>op*.02?hex(best[0]/best[3],best[1]/best[3],best[2]/best[3]):null;
+  var dark=transp?light>op*.15:light<op*.4;
+  var bg=dark?"#0d0b09":"#ffffff";if(!ac)ac=dark?"#ffffff":"#14161c";
+  var L=lum(ac),R=dark?(L+.05)/.053:1.05/(L+.05);
+  return {bg:bg,tx:dark?"#ffffff":"#14161c",ac:R<1.6?(dark?"#ffffff":"#14161c"):ac};
+}
+function autoColors(){return readImg(E.avatar_url).then(function(i){var t=logoColors(i);E.theme.bg=t.bg;E.theme.tx=t.tx;E.theme.ac=t.ac;fields();preview();say("Couleurs adaptées à votre logo. Pensez à enregistrer.",true)}).catch(function(){say("Impossible de lire les couleurs de ce logo. Choisissez un modèle.")})}
+$("auto").onclick=autoColors;
 $("up").onchange=function(){
-  var f=this.files[0];if(!f)return;
-  var path=UID+"/"+Date.now()+"-"+f.name.replace(/[^\w.-]/g,"_");say("Envoi du fichier…",true);
-  sb.storage.from("visuels").upload(path,f).then(function(r){
-    if(r.error)return say("Envoi impossible : "+r.error.message);
-    E.avatar_url=sb.storage.from("visuels").getPublicUrl(path).data.publicUrl;
-    if(E.avatar_mode==="initials"){E.avatar_mode="logo";fields()}
-    preview();say("Fichier ajouté. Pensez à enregistrer.",true)});
+  var inp=this,f=inp.files[0];if(!f)return;
+  if(!/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type)){inp.value="";return say("Format non accepté. Utilisez une image PNG, JPG, WebP ou SVG.")}
+  if(f.size>10485760){inp.value="";return say("Fichier trop lourd : 10 Mo maximum.")}
+  say("Envoi du fichier…",true);var url=URL.createObjectURL(f);
+  readImg(url).then(function(i){
+    if(f.type==="image/svg+xml")return {b:f,x:"svg",t:f.type};
+    return new Promise(function(ok,ko){var jpg=f.type==="image/jpeg",t=jpg?"image/jpeg":"image/png";draw(i,800).toBlob(function(b){b?ok({b:b,x:jpg?"jpg":"png",t:t}):ko()},t,.88)});
+  }).then(function(o){
+    var path=UID+"/"+Date.now()+"."+o.x;
+    return sb.storage.from("visuels").upload(path,o.b,{contentType:o.t}).then(function(r){
+      if(r.error)return say("Envoi impossible : "+r.error.message);
+      E.avatar_url=sb.storage.from("visuels").getPublicUrl(path).data.publicUrl;
+      if(E.avatar_mode==="initials")E.avatar_mode="logo";
+      fields();preview();say("Image ajoutée. Pensez à enregistrer.",true)});
+  }).catch(function(){say("Cette image ne peut pas être lue. Essayez un autre fichier.")}).then(function(){URL.revokeObjectURL(url);inp.value=""});
 };
 $("save").onclick=function(){
   if(!E.name.trim())return say("Indiquez le nom de l’entreprise.");
@@ -163,7 +211,14 @@ $("go").onclick=function(){
 $("forgot").onclick=function(e){e.preventDefault();var m=$("lmsg");
   if(!$("em").value){m.className="msg err";m.textContent="Entrez d’abord votre email.";return}
   sb.auth.resetPasswordForEmail($("em").value.trim(),{redirectTo:location.href.split("#")[0]}).then(function(r){m.className="msg "+(r.error?"err":"ok");m.textContent=r.error?"Envoi impossible : "+r.error.message:"Email de réinitialisation envoyé."})};
-sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY")setTimeout(function(){var p=prompt("Nouveau mot de passe (8 caractères minimum)");if(p&&p.length>=8)sb.auth.updateUser({password:p}).then(function(r){alert(r.error?"Échec : "+r.error.message:"Mot de passe mis à jour.")})},0)});
+function askPw(){$("pwf").reset();$("pwm").textContent="";if(!$("pwd").open)$("pwd").showModal()}
+sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY")setTimeout(askPw,0)});
+$("chpw").onclick=askPw;$("pwx").onclick=function(){$("pwd").close()};
+$("pwf").onsubmit=function(e){e.preventDefault();var m=$("pwm"),p=$("np").value;m.className="msg err";
+  if(p!==$("np2").value){m.textContent="Les deux mots de passe sont différents.";return}
+  sb.auth.updateUser({password:p}).then(function(r){
+    if(r.error){m.textContent=r.error.code==="same_password"?"Choisissez un mot de passe différent de l’ancien.":"Échec : "+r.error.message;return}
+    $("pwd").close();say("Mot de passe mis à jour.",true)})};
 $("out").onclick=function(){sb.auth.signOut().then(function(){show(null)})};
 $("nfc").onclick=function(){
   if(!E.slug||!E.id)return say("Enregistrez d’abord votre page.");
