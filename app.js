@@ -11,6 +11,15 @@ ICONS.tel='<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16
 ICONS.mail='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>';
 TYPES.tel=["Appeler","tel"];TYPES.mail=["E-mail","mail"];
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+// Complète les adresses saisies sans préfixe (instagram.com/x, numéro, email)
+function fixUrl(u,type){
+  u=String(u||"").trim();if(!u||/^(https?:\/\/|tel:|mailto:)/i.test(u))return u;
+  if(type==="mail")return "mailto:"+u;
+  if(type==="tel")return "tel:"+u.replace(/[^\d+]/g,"");
+  if(type==="whatsapp"&&/^[+\d\s().-]+$/.test(u))return "https://wa.me/"+u.replace(/\D/g,"").replace(/^00/,"");
+  if(/^[a-z][a-z0-9+.-]*:/i.test(u)&&!/^[^\/]+\.[^\/]+:\d+/.test(u))return u;
+  return /^[^\s\/]+\.[^\s]+$/.test(u)?"https://"+u:u;
+}
 function safeUrl(u){return /^(https?:\/\/|tel:|mailto:)/i.test(u||"")?u:"#"}
 function lum(h){var n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
 function onC(h){return lum(h)>.45?"#111111":"#ffffff"}
@@ -24,13 +33,13 @@ function renderPage(p,el){
     ?'<div class="logo">'+esc(p.initials||(p.name||"").slice(0,2))+'</div>'
     :'<img class="logo '+(p.avatar_mode==="logo"?"lg":"")+'" src="'+esc(p.avatar_url)+'" alt="">';
   var links=(p.links||[]).map(function(l){var ty=TYPES[l.type]||TYPES.site;
-    return '<a class="lk '+(t.style==="line"?"":"fill")+'" href="'+esc(safeUrl(l.url))+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[ty[1]]+'</svg><span><b>'+esc(l.label||ty[0])+'</b></span></a>'}).join("");
+    return '<a class="lk '+(t.style==="line"?"":"fill")+'" href="'+esc(safeUrl(fixUrl(l.url,l.type)))+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[ty[1]]+'</svg><span><b>'+esc(l.label||ty[0])+'</b></span></a>'}).join("");
   el.innerHTML='<div class="in">'+av+'<h1>'+esc(p.name)+'</h1><p class="bio">'+esc(p.bio)+'</p>'+links+'</div>';
 }
 
 function qrSVG(url,q,ini){
   var k=qrcode(0,"H");k.addData(url);k.make();
-  var n=k.getModuleCount(),m=2,t=n+m*2,h=(n-1)/2,fg=q.fg||"#000000",bg=q.bg||"#ffffff",sh=q.shape||"round";
+  var n=k.getModuleCount(),m=4,t=n+m*2,h=(n-1)/2,fg=q.fg||"#000000",bg=q.bg||"#ffffff",sh=q.shape||"round";
   var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+t+' '+t+'" width="512" height="512"><rect width="'+t+'" height="'+t+'" fill="'+bg+'"/><g fill="'+fg+'">';
   for(var r=0;r<n;r++)for(var c=0;c<n;c++){
     if(!k.isDark(r,c))continue;

@@ -70,7 +70,7 @@ h3{font-size:14px;margin:18px 0 8px}
     </div>
 
     <div class="tp" id="p2" hidden><div id="lks"></div><button class="btn sec" id="addl">Ajouter un lien</button>
-      <p class="u">Collez l’adresse complète (https://…). Pour WhatsApp : https://wa.me/221XXXXXXXXX</p></div>
+      <p class="u">Collez l’adresse de votre page. Pour WhatsApp, écrivez le numéro avec l’indicatif du pays : 221XXXXXXXXX</p></div>
 
     <div class="tp" id="p3" hidden>
       <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px"><div id="qr"></div>
@@ -119,7 +119,7 @@ document.addEventListener("input",function(e){
     if(t.dataset.k==="slug")slugTouched=true;
     if(t.dataset.k==="name"&&!slugTouched){E.slug=slugify(t.value);$("f2").value=E.slug}
     preview();
-  }else if(t.dataset.f){E.links[t.dataset.i][t.dataset.f]=t.value;if(t.dataset.f==="type"&&!E.links[t.dataset.i].label){E.links[t.dataset.i].label=TYPES[t.value][0];rows()}preview()}
+  }else if(t.dataset.f){E.links[t.dataset.i][t.dataset.f]=t.value;if(t.dataset.f==="type"&&(!E.links[t.dataset.i].label||Object.keys(TYPES).some(function(k){return TYPES[k][0]===E.links[t.dataset.i].label}))){E.links[t.dataset.i].label=TYPES[t.value][0];rows()}preview()}
 });
 $("lks").addEventListener("click",function(e){var b=e.target.closest("[data-del]");if(b){E.links.splice(b.dataset.del,1);rows();preview()}});
 $("addl").onclick=function(){E.links.push({type:"instagram",label:"Instagram",url:""});rows()};
@@ -140,7 +140,7 @@ $("save").onclick=function(){
   var d={name:E.name,slug:E.slug,bio:E.bio,avatar_mode:E.avatar_mode,avatar_url:E.avatar_url,initials:E.initials,theme:E.theme,links:E.links,qr:E.qr};
   var q=E.id?sb.from("pages").update(d).eq("id",E.id):sb.from("pages").insert(d);
   q.select().single().then(function(r){
-    if(r.error)return say(r.error.code==="23505"?"Cette adresse est déjà utilisée.":"Erreur : "+r.error.message);
+    if(r.error)return say(r.error.code==="23505"?(/owner/.test(r.error.message)?"Vous avez déjà une page. Rechargez cet écran pour la modifier.":"Cette adresse est déjà utilisée."):"Erreur : "+r.error.message);
     E.id=r.data.id;say("Enregistré.",true)});
 };
 $("copy").onclick=function(){navigator.clipboard.writeText(CFG.SITE_URL+E.slug).then(function(){say("Lien copié.",true)})};
@@ -148,7 +148,7 @@ function dl(h,n){var a=document.createElement("a");a.href=h;a.download=n;documen
 $("dsvg").onclick=function(){dl(URL.createObjectURL(new Blob([qrSVG(CFG.SITE_URL+E.slug,E.qr,E.initials)],{type:"image/svg+xml"})),"qr-"+E.slug+".svg")};
 $("dpng").onclick=function(){var i=new Image();i.onload=function(){var c=document.createElement("canvas");c.width=c.height=1024;c.getContext("2d").drawImage(i,0,0,1024,1024);dl(c.toDataURL("image/png"),"qr-"+E.slug+".png")};i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(qrSVG(CFG.SITE_URL+E.slug,E.qr,E.initials))};
 var UID=null,signup=false;
-function loadMine(){sb.from("pages").select("*").eq("owner",UID).maybeSingle().then(function(r){load(r.data)})}
+function loadMine(){sb.from("pages").select("*").eq("owner",UID).maybeSingle().then(function(r){load(r.data);if(r.error)say("Impossible de charger votre page : "+r.error.message)})}
 function show(u){$("login").hidden=!!u;$("app").hidden=!u;if(u){UID=u.id;loadMine()}}
 $("mode").onclick=function(){signup=!signup;$("lt").textContent=signup?"Créer mon compte":"Connexion";$("go").textContent=signup?"Créer mon compte":"Se connecter";$("mode").textContent=signup?"J’ai déjà un compte":"Créer un compte";$("lmsg").textContent=""};
 $("go").onclick=function(){
@@ -158,12 +158,12 @@ $("go").onclick=function(){
     sb.auth.signUp(c).then(function(r){
       if(r.error){m.textContent=r.error.message;return}
       if(r.data.session)show(r.data.user);else{m.className="msg ok";m.textContent="Compte créé. Vérifiez votre email pour confirmer, puis connectez-vous."}});
-  }else sb.auth.signInWithPassword(c).then(function(r){if(r.error)m.textContent="Email ou mot de passe incorrect.";else show(r.data.user)});
+  }else sb.auth.signInWithPassword(c).then(function(r){if(r.error)m.textContent=r.error.code==="email_not_confirmed"?"Confirmez d’abord votre email (lien reçu par message).":r.error.code==="invalid_credentials"?"Email ou mot de passe incorrect.":"Connexion impossible : "+r.error.message;else show(r.data.user)});
 };
 $("forgot").onclick=function(e){e.preventDefault();var m=$("lmsg");
   if(!$("em").value){m.className="msg err";m.textContent="Entrez d’abord votre email.";return}
-  sb.auth.resetPasswordForEmail($("em").value.trim(),{redirectTo:location.href.split("#")[0]}).then(function(){m.className="msg ok";m.textContent="Email de réinitialisation envoyé."})};
-sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){var p=prompt("Nouveau mot de passe (8 caractères minimum)");if(p&&p.length>=8)sb.auth.updateUser({password:p}).then(function(){alert("Mot de passe mis à jour.")})}});
+  sb.auth.resetPasswordForEmail($("em").value.trim(),{redirectTo:location.href.split("#")[0]}).then(function(r){m.className="msg "+(r.error?"err":"ok");m.textContent=r.error?"Envoi impossible : "+r.error.message:"Email de réinitialisation envoyé."})};
+sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY")setTimeout(function(){var p=prompt("Nouveau mot de passe (8 caractères minimum)");if(p&&p.length>=8)sb.auth.updateUser({password:p}).then(function(r){alert(r.error?"Échec : "+r.error.message:"Mot de passe mis à jour.")})},0)});
 $("out").onclick=function(){sb.auth.signOut().then(function(){show(null)})};
 $("nfc").onclick=function(){
   if(!E.slug||!E.id)return say("Enregistrez d’abord votre page.");
